@@ -83,14 +83,5 @@ python Creating_Compressed_Image.py
 ```
 This will generate a new compressed image.
 
----
-**Mentor**
-Ms. Manpreet Kaur 
 
-**Group Members**
-| Name            | Entry Number |
-| --------------- | ------------ |
-| Jatin Goel | 2022MCB1266  |
-| Pranav Menon | 2022CSB1329  |
-| Piyush Kumar | 2022MCB1275  |
 
