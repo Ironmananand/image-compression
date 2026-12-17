@@ -218,3 +218,229 @@ int QuadTree::getLeafCount() const
 }
 
 
+
+// Serialize the Quadtree recursively
+void QuadTree::serializeNode(
+    const QuadNode* node,
+    std::ostream& output
+) const
+{
+    if (!node)
+        return;
+
+    uint8_t flag = node->isLeaf ? 1 : 0;
+
+    output.put(static_cast<char>(flag));
+
+    if (node->isLeaf)
+    {
+        output.put(static_cast<char>(node->color.r));
+        output.put(static_cast<char>(node->color.g));
+        output.put(static_cast<char>(node->color.b));
+
+        return;
+    }
+
+    for (const auto& child : node->children)
+    {
+        serializeNode(child.get(), output);
+    }
+}
+
+// Save compressed image to a binary file
+void QuadTree::saveCompressed(
+    const std::string& filename
+) const
+{
+    if (!root)
+        throw std::logic_error("Compress the image first");
+
+    std::ofstream output(
+        filename, std::ios::binary
+    );
+
+    if (!output)
+        throw std::runtime_error(
+            "Unable to create compressed file"
+        );
+
+    // File signature
+    output.write("QTC1", 4);
+
+    // Store dimensions in little-endian format
+    auto writeInt = [&](uint32_t value)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            output.put(static_cast<char>(
+                (value >> (8 * i)) & 0xFF
+            ));
+        }
+    };
+
+    writeInt(static_cast<uint32_t>(width));
+    writeInt(static_cast<uint32_t>(height));
+
+    serializeNode(root.get(), output);
+
+    output.close();
+
+    if (!output)
+        throw std::runtime_error(
+            "Failed to save compressed file"
+        );
+}
+
+// Deserialize nodes and reconstruct pixels
+void QuadTree::deserializeNode(
+    std::istream& input,
+    int x, int y, int w, int h,
+    int imageWidth,
+    std::vector<Pixel>& output
+)
+{
+    if (w <= 0 || h <= 0)
+        return;
+
+    int flag = input.get();
+
+    if (flag == 1)
+    {
+        int r = input.get();
+        int g = input.get();
+        int b = input.get();
+
+        if (r < 0 || g < 0 || b < 0)
+            throw std::runtime_error(
+                "Incomplete leaf node"
+            );
+
+        Pixel color{
+            static_cast<uint8_t>(r),
+            static_cast<uint8_t>(g),
+            static_cast<uint8_t>(b)
+        };
+
+        for (int i = y; i < y + h; i++)
+        {
+            for (int j = x; j < x + w; j++)
+            {
+                output[
+                    static_cast<size_t>(i) *
+                    imageWidth + j
+                ] = color;
+            }
+        }
+
+        return;
+    }
+
+    if (flag != 0 || (w == 1 && h == 1))
+        throw std::runtime_error(
+            "Invalid compressed tree"
+        );
+
+    int lw = w / 2;
+    int rw = w - lw;
+
+    int th = h / 2;
+    int bh = h - th;
+
+    deserializeNode(
+        input, x, y, lw, th,
+        imageWidth, output
+    );
+
+    deserializeNode(
+        input, x + lw, y, rw, th,
+        imageWidth, output
+    );
+
+    deserializeNode(
+        input, x, y + th, lw, bh,
+        imageWidth, output
+    );
+
+    deserializeNode(
+        input, x + lw, y + th, rw, bh,
+        imageWidth, output
+    );
+}
+
+// Load compressed file and reconstruct image
+std::vector<Pixel> QuadTree::loadCompressed(
+    const std::string& filename,
+    int& width,
+    int& height
+)
+{
+    std::ifstream input(
+        filename, std::ios::binary
+    );
+
+    if (!input)
+        throw std::runtime_error(
+            "Unable to open compressed file"
+        );
+
+    char magic[4];
+
+    input.read(magic, 4);
+
+    if (!input || std::string(magic, 4) != "QTC1")
+        throw std::runtime_error(
+            "Invalid compressed file format"
+        );
+
+    auto readInt = [&]() -> uint32_t
+    {
+        uint32_t value = 0;
+
+        for (int i = 0; i < 4; i++)
+        {
+            int byte = input.get();
+
+            if (byte < 0)
+                throw std::runtime_error(
+                    "Incomplete file header"
+                );
+
+            value |= static_cast<uint32_t>(byte)
+                     << (8 * i);
+        }
+
+        return value;
+    };
+
+    uint32_t w = readInt();
+    uint32_t h = readInt();
+
+    // Limit dimensions to prevent excessive allocation
+    if (w == 0 || h == 0 ||
+        w > 10000 || h > 10000 ||
+        static_cast<uint64_t>(w) * h > 25000000)
+    {
+        throw std::runtime_error(
+            "Invalid or unsupported image dimensions"
+        );
+    }
+
+    width = static_cast<int>(w);
+    height = static_cast<int>(h);
+
+    std::vector<Pixel> output(
+        static_cast<size_t>(width) * height
+    );
+
+    deserializeNode(
+        input, 0, 0, width, height,
+        width, output
+    );
+
+    if (input.peek() != std::char_traits<char>::eof())
+        throw std::runtime_error(
+            "Unexpected trailing data"
+        );
+
+    return output;
+}
