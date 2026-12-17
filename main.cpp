@@ -7,6 +7,7 @@
 #include <chrono>
 #include <iomanip>
 #include <stdexcept>
+#include <filesystem>
 
 int main(int argc, char* argv[])
 {
@@ -97,12 +98,28 @@ int main(int argc, char* argv[])
 
         tree.compress();
 
+        std::string compressedPath = outputPath + ".qtc";
+
+        tree.saveCompressed(compressedPath);
+
         auto compressionEnd =
             std::chrono::steady_clock::now();
 
-        // Reconstruct compressed image
+        int decodedWidth, decodedHeight;
+
         std::vector<Pixel> reconstructed =
-            tree.reconstruct();
+            QuadTree::loadCompressed(
+                compressedPath,
+                decodedWidth,
+                decodedHeight
+            );
+
+        if (decodedWidth != width || decodedHeight != height)
+        {
+            throw std::runtime_error(
+                "Reconstructed dimensions do not match"
+            );
+        }
 
         auto reconstructionEnd =
             std::chrono::steady_clock::now();
@@ -182,6 +199,33 @@ int main(int argc, char* argv[])
         std::cout << "reconstruction_time_ms="
                   << reconstructionTime << "\n";
 
+                  
+        auto compressedBytes =
+        std::filesystem::file_size(compressedPath);
+
+        size_t originalBytes = pixelCount * 3;
+
+        double compressionRatio =
+            static_cast<double>(originalBytes) /
+            compressedBytes;
+
+        double storageReduction =
+            100.0 * (
+                1.0 - static_cast<double>(compressedBytes)
+                / originalBytes
+            );
+
+        std::cout << "original_bytes="
+                << originalBytes << "\n";
+
+        std::cout << "compressed_bytes="
+                << compressedBytes << "\n";
+
+        std::cout << "compression_ratio="
+                << compressionRatio << "\n";
+
+        std::cout << "storage_reduction="
+                << storageReduction << "\n";
         return 0;
     }
     catch (const std::exception& e)
