@@ -1,0 +1,8 @@
+*.exe
+*.o
+*.bin
+*.raw
+*.qtc
+__pycache__/
+.venv/
+venv/
