@@ -13,6 +13,54 @@ int main(int argc, char* argv[])
 {
     try
     {
+
+        // Decompress an existing QTC file
+        if (argc == 4 && std::string(argv[1]) == "--decode")
+        {
+            int width, height;
+
+            // Load compressed image
+            std::vector<Pixel> pixels =
+                QuadTree::loadCompressed(
+                    argv[2], width, height
+                );
+
+            // Create raw RGB output file
+            std::ofstream output(
+                argv[3], std::ios::binary
+            );
+
+            if (!output)
+            {
+                throw std::runtime_error(
+                    "Unable to create output file"
+                );
+            }
+
+            // Write reconstructed pixels
+            for (const auto& pixel : pixels)
+            {
+                output.put(static_cast<char>(pixel.r));
+                output.put(static_cast<char>(pixel.g));
+                output.put(static_cast<char>(pixel.b));
+            }
+
+            output.close();
+
+            if (!output)
+            {
+                throw std::runtime_error(
+                    "Failed to write output file"
+                );
+            }
+
+            // Return dimensions to Python
+            std::cout << "width=" << width << "\n";
+            std::cout << "height=" << height << "\n";
+
+            return 0;
+        }
+
         // Validate command-line arguments
         if (argc != 6)
         {
@@ -199,7 +247,7 @@ int main(int argc, char* argv[])
         std::cout << "reconstruction_time_ms="
                   << reconstructionTime << "\n";
 
-                  
+
         auto compressedBytes =
         std::filesystem::file_size(compressedPath);
 
@@ -228,6 +276,7 @@ int main(int argc, char* argv[])
                 << storageReduction << "\n";
         return 0;
     }
+    
     catch (const std::exception& e)
     {
         std::cerr << "Error: "
