@@ -1,87 +1,106 @@
-# Quad Trees
 
-Our project shows the implementation of two types of quadtrees(Point quadtree and region quadtree) which is an adaptation of a binary tree but has four children.
+# Quadtree Image Compression
 
-a. Point Quad Tree: 
+An image compression and reconstruction application
+using the Quadtree data structure implemented in C++,
+with an interactive interface built using Python
+and Streamlit.
 
-Operations performed on quadtrees in our project are as follows:
+## Features
 
-1. Insert Node: This function is used to insert a new point in our quad tree
-2. Search node: This function is used to search for a particular point
-3. Display : This function is used to display all points that are inserted in the quadtree.
-4. Range Query: This function is used to display the points present in the range given by the user.
+- RGB and grayscale image support
+- Recursive Quadtree-based image compression
+- Adjustable compression threshold
+- Custom QTC binary file format
+- Independent compression and decompression
+- Original and reconstructed image comparison
+- Compression ratio and storage reduction analysis
+- MSE and PSNR calculation
+- Execution time measurement
+- Download compressed and reconstructed images
 
-To support these operations, we have made various supporting functions.
+## Technologies Used
 
-b. Region Quad Tree:
+- C++17
+- Python
+- NumPy
+- Pillow
+- Streamlit
 
-We have implemented image compression using region quadtree.
+## How It Works
 
-To download our program, please copy and paste this line to your terminal:
+The image is recursively divided into four regions.
+The average RGB colour and deviation are calculated
+for each region.
+
+If the deviation is within the selected threshold,
+the region is represented using its average colour.
+Otherwise, it is divided further.
+
+The resulting Quadtree is stored in a custom binary
+QTC file. The compressed file can be decoded to
+reconstruct the image without the original image.
+
+## Project Structure
+
+- QuadTree.h - Class and node definitions
+- QuadTree.cpp - Compression and reconstruction
+- main.cpp - C++ command-line program
+- image_utils.py - Python and C++ integration
+- app.py - Streamlit user interface
+- requirements.txt - Python dependencies
+- to.jpeg - Sample image
+
+## Installation and Usage
+
+Clone the repository:
+
+```bash
+git clone https://github.com/Ironmananand/image-compression.git
+cd image-compression
 ```
-git clone https://github.com/Jatin-31-Goel/CS201-Project.git
-```
-Then type
-```
-cd CS201-Project
-```
-### First you will need to decide if you want to simulate 2D Point Quad Tree or Image Compression Quad Tree:
-To simulate 2D Points quad tree, type 
-``` 
-gcc Point_QuadTree.c -o point_quadtree
-```
-and then type in your terminal :
-``` 
-./point_quadtree
+
+Install Python dependencies:
+
+```bash
+python -m pip install -r requirements.txt
 ```
 
+Compile the C++ program using a C++17 compiler:
 
-To simulate image compression, refer below.
-
----
-
-### Steps to run Image Compression
-It is expected that your system has OpenCV library installed. If not steps for the same are given below.
-
-***Steps to install OpenCV in python***
-
-Build and install OpenCV in your machine if you already haven't. Here are guides to do the same:
-* [For Windows](https://www.geeksforgeeks.org/how-to-install-opencv-for-python-in-windows/)
-  
-* [For Linux](https://www.geeksforgeeks.org/how-to-install-opencv-for-python-in-linux/)
-  
-* [For MacOS](https://www.geeksforgeeks.org/how-to-install-opencv-4-on-macos/)
-  
-
-After installing OpenCV, to simulate image compression, type in your terminal:
-```
-python Reading_Actual_Image.py 
+```bash
+g++ -std=c++17 -O2 main.cpp QuadTree.cpp -o compressor.exe
 ```
 
-It will show the actual image which is being saved as ``` to.jpeg ``` and read the image to store pixels in a file as ``` pix.txt ```. 
-If the actual image name is not ``` to.jpeg ``` , then, you can change the name in the source code i.e. in the file ``` python Reading_Actual_Image.py ```.
+Run the application:
 
-
-Now, to read the stored pixels  type 
-``` 
-gcc Image_Compression.c -o image_compression
+```bash
+python -m streamlit run app.py
 ```
-This will generate an output file ***test.exe***. To run this file type in your terminal:
-``` 
-./image_compression
-```
-or 
-``` 
-./image_compression.exe
-```
-It will store the new pixels in a new file as ``` pix_1.txt```.
 
- 
-The updated pixels can now be read usning File Handling in python . Type in your terminal:
-``` 
-python Creating_Compressed_Image.py
-```
-This will generate a new compressed image.
+Open http://localhost:8501 in your browser.
 
+## Experimental Results
 
+Test image dimensions: 1280 x 851 pixels.
 
+| Threshold | Compression Ratio | Storage Reduction | PSNR |
+|-----------|------------------:|------------------:|-----:|
+| 3 | 2.10x | 52.44% | 42.79 dB |
+| 15 | 15.14x | 93.40% | 27.58 dB |
+| 30 | 27.67x | 96.39% | 22.59 dB |
+
+Storage reduction is calculated relative to the
+uncompressed RGB image data, not the original
+JPEG file size.
+
+## Limitations
+
+- Higher thresholds may produce visible block artifacts.
+- Lower thresholds may produce larger compressed files.
+- Compression performance depends on image complexity.
+- The current setup is configured for Windows.
+
+## Author
+
+Anand Patel
