@@ -4,7 +4,7 @@ import io
 import streamlit as st
 from PIL import Image
 
-from image_utils import compress_image
+from image_utils import compress_image, decompress_image
 
 
 # Page configuration
@@ -192,3 +192,55 @@ if uploaded_file is not None:
 else:
 
     st.info("Upload an image to start compression.")
+
+
+
+st.divider()
+
+st.header("Decompress QTC File")
+
+st.write(
+    "Upload a previously compressed QTC file "
+    "to reconstruct the image."
+)
+
+qtc_file = st.file_uploader(
+    "Upload compressed file",
+    type=["qtc"],
+    key="qtc_upload"
+)
+
+if qtc_file is not None:
+
+    try:
+
+        with st.spinner("Decompressing image..."):
+
+            decoded_image = decompress_image(
+                qtc_file.getvalue()
+            )
+
+        st.success("Image decompressed successfully!")
+
+        st.image(
+            decoded_image,
+            width="stretch"
+        )
+
+        buffer = io.BytesIO()
+
+        decoded_image.save(
+            buffer,
+            format="PNG"
+        )
+
+        st.download_button(
+            label="Download Decompressed Image",
+            data=buffer.getvalue(),
+            file_name="decompressed.png",
+            mime="image/png"
+        )
+
+    except Exception as e:
+
+        st.error(f"Error: {e}")
